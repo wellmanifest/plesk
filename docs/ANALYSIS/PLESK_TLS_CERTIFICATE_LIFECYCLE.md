@@ -11,7 +11,7 @@
   "created": "2026-12-12",
   "updated": "2026-12-12",
   "review_after": "2027-06-12",
-  "source_revision": "0.1.2",
+  "source_revision": "0.1.3",
   "affected_repositories": ["wellmanifest/plesk"],
   "evidence": ["docs/PITFALLS.md", "docs/RECIPES.md", "inventory/extensions.json"]
 }

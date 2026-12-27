@@ -23,6 +23,7 @@ Governed `wellmanifest/logs` catalog for the Plesk operations standard.
 | `PLS-DNS-004` | `ERROR` | `RUNTIME` | [`runbooks/PLS-DNS-004.md`](runbooks/PLS-DNS-004.md) |
 | `PLS-DNS-005` | `CRITICAL` | `RUNTIME` | [`runbooks/PLS-DNS-005.md`](runbooks/PLS-DNS-005.md) |
 | `PLS-DNS-006` | `WARNING` | `RUNTIME` | [`runbooks/PLS-DNS-006.md`](runbooks/PLS-DNS-006.md) |
+| `PLS-WAF-001` | `ERROR` | `RUNTIME` | [`runbooks/PLS-WAF-001.md`](runbooks/PLS-WAF-001.md) |
 
 A runbook is a safe resolution path, not an approval. Revoke leaked credentials,
 preserve evidence, and verify with an independent probe.

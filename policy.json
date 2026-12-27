@@ -1,7 +1,7 @@
 {
   "schema": "wellmanifest.plesk/policy/v1",
   "standard": "wellmanifest/plesk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "home": "wellmanifest",
   "shape": "domain_pack",
   "controlPlanes": {
@@ -203,6 +203,72 @@
       "id": "PLS-DNS-006",
       "title": "An authoritative answer carries the aa flag",
       "description": "Accept a name server answer as zone state only when its header has the aa flag. Query over TCP or from a second network, because a router or resolver on the path can intercept UDP port 53 and return a cached answer that looks like the queried server. Do not report a provider fault from one network.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-NGINX-001",
+      "title": "Do not declare location / inside vhost_nginx.conf when nginx proxy mode is enabled",
+      "description": "Plesk's generated nginx.conf already declares location / when nginxProxyMode=true. Adding another location / in vhost_nginx.conf causes nginx -t to fail with duplicate location \"/\", aborts httpdmng / plesk repair web, and leaves failed generations in psa.Configurations. Use location ~ ^/ (or a narrow prefix), or disable nginx proxy mode explicitly before declaring location /.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-NGINX-002",
+      "title": "Edit existing-domain vhost_nginx.conf via panel UI or authorized root SSH",
+      "description": "Plesk REST API v2 and XML API do not provide an authoritative write endpoint for Additional nginx directives (vhost_nginx.conf) on an existing domain. Use the Plesk panel UI (Apache & nginx Settings) or an explicitly authorized, auditable root SSH procedure (PLS-016) followed by httpdmng --reconfigure-domain and nginx-config -t.",
+      "severity": "medium"
+    },
+    {
+      "id": "PLS-NGINX-003",
+      "title": "Fail closed on web reconfiguration and verify Apache/nginx reload state",
+      "description": "Never silence plesk repair web or httpdmng with >/dev/null 2>&1 || true. After reconfiguration, verify psa.Configurations has zero status='error' entries, run apache2ctl -t and nginx -t (or nginx-config -t), and reload both apache2 and nginx so rewritten vhost configs cannot race an earlier reload (preventing Apache AH00670 403 Forbidden outages).",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-NGINX-004",
+      "title": "Emit a single application-compatible CSP header and verify in a headless browser",
+      "description": "Never append a second Content-Security-Policy header (browsers enforce the intersection of multiple headers) or apply a blanket connect-src 'self' / script-src 'self' without enumerating SPA API origins and external CDN script/style/font origins. Update CSP idempotently (removing any prior add_header Content-Security-Policy line), assert a single header via curl -sIL, and verify zero CSP/console errors in a headless browser.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-NGINX-005",
+      "title": "Scale nginx LimitNOFILE and worker_rlimit_nofile for 100+ domains",
+      "description": "Servers hosting 100 or more domains risk exhausting nginx's default 1024 open-file descriptor limit across per-domain logs and upstream sockets (Plesk KB 213938485). Raise systemd LimitNOFILE and worker_rlimit_nofile explicitly, run nginx -t, and verify with systemctl show nginx -p LimitNOFILE.",
+      "severity": "medium"
+    },
+    {
+      "id": "PLS-FS-001",
+      "title": "Preserve Plesk vhost ownership and directory modes across syncs",
+      "description": "Never use rsync -a/-o/-g/-p as root or across differing UID namespaces, or run chown root / chown www-data inside /var/www/vhosts/. Preserve <sub_user>:psaserv (0750 on httpdocs/) and <sub_user>:psacln (0755/0644 inside) via subscription REST file upload or rsync -rlzt --no-owner --no-group --no-perms --omit-dir-times.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-FS-002",
+      "title": "Forbid world-writable modes and container bind-mounts inside vhost roots",
+      "description": "Never set 0777, 0666, o+w, or owner-unreadable modes on webroot files, and never bind-mount Docker container data directories inside /var/www/vhosts/<domain>/. Keep container state under dedicated /opt/<service> directories or named volumes behind Plesk reverse proxy.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-FS-003",
+      "title": "Verify vhost filesystem posture with read-only plesk repair fs -n",
+      "description": "After any file sync or release activation affecting virtual hosts, run read-only plesk repair fs -n <domain>. Execute mutating plesk repair fs -y <domain> only for an explicit bounded domain under human approval and receipt.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-SSH-001",
+      "title": "Route remote Plesk root operations through LLM + cotutorial instead of direct LLM + ssh",
+      "description": "LLMs must not open ad-hoc direct root@ SSH shells against Plesk hosts. Route inspection and mutation through cotutorial with uritime.contract-mandate/v1, an ephemeral Lockerless OperationLease, and independent TellMesh human approval (dec_<16hex> / tmrcpt1.) for write/root steps.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-SSH-002",
+      "title": "Require hardened non-interactive SSH options",
+      "description": "Enforce BatchMode=yes, IdentitiesOnly=yes, StrictHostKeyChecking=yes (or pinned accept-new), ForwardAgent=no, and PermitLocalCommand=no. Forbid StrictHostKeyChecking=no, UserKnownHostsFile=/dev/null, and sshpass.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-WAF-001",
+      "title": "Throttle automated probes per resolved origin IP and trip a circuit breaker on ModSecurity/Fail2Ban blocks",
+      "description": "Automated multi-domain HTTP probes against shared Plesk origin servers MUST rate-limit per resolved origin IP (<= 1.0 QPS by default), trip an OriginCircuitBreaker on >=2 Connection refused or repeated HTTP 403/429 responses, avoid unauthorized dotfile fuzzing (--skip-sensitive-paths) on WAF-guarded origins, and surface PT-WAF-001 self-ban alerts in security sensors.",
       "severity": "high"
     }
   ]

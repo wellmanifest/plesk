@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Adds PLS-NGINX-001 to PLS-NGINX-005: safe additional nginx directives, one
+  compatible CSP header, checked reconfiguration and file descriptor limits.
+- Adds PLS-FS-001 to PLS-FS-003, PLS-SSH-001, PLS-SSH-002 and PLS-WAF-001 with a
+  runbook, and recipes R13 and R14.
+
 ## 0.1.2
 
 - Adds recipe R12: move the delegation of a domain to the name servers assigned

@@ -177,3 +177,71 @@ the safe alternative.
 - **SSH is not the default Plesk control plane.** Use REST/XML/CLI/UI methods
   first. When SSH is unavoidable, require explicit authorization, record the
   reason and the command, and keep root actions auditable.
+
+## Nginx, Apache reconfiguration and CSP
+
+- **Never put `location /` inside `vhost_nginx.conf` when nginx proxy mode is
+  enabled (`PLS-NGINX-001`).** Plesk's generated `nginx.conf` already declares
+  `location /` when `nginxProxyMode=true`. Adding another `location /` fails
+  `nginx -t` with `duplicate location "/"`, aborts `httpdmng` /
+  `plesk repair web` across unrelated domains, and accumulates failed rows in
+  `psa.Configurations`. Use `location ~ ^/` (or a narrow prefix) or disable
+  nginx proxy mode explicitly.
+- **Never silence `plesk repair web` or `httpdmng` errors (`PLS-NGINX-003`).**
+  Trailing `>/dev/null 2>&1 || true` hides broken `vhost_nginx.conf` includes
+  while `psa.Configurations` fills with `status='error'` entries. Worse, if
+  `apache2` reloads while Plesk is still regenerating `server.conf` /
+  `zz010_psa_httpd.conf` and `httpdmng` subsequently aborts, Apache can run
+  without `Options SymLinksIfOwnerMatch` (`AH00670: Options FollowSymLinks and
+  SymLinksIfOwnerMatch are both off`) causing a server-wide `403 Forbidden`
+  outage. Always run `apache2ctl -t`, `nginx -t` (or `nginx-config -t`), check
+  `psa.Configurations` (`status='error'` == `0`), and reload both `apache2` and
+  `nginx`.
+- **Never strip existing `add_header Content-Security-Policy` lines with a
+  `[^;]*;` regex (`PLS-NGINX-004`).** Because CSP header values contain `;`
+  between directives inside quotes, regexes like `[^;]*;` fail to remove prior
+  rules cleanly and leave duplicate `Content-Security-Policy` headers. Browsers
+  enforce the *intersection* of multiple CSP headers, silently breaking apps.
+  Perform line-based idempotent replacement and assert a single CSP header via
+  `curl -sIL`.
+- **Never apply blanket `connect-src 'self'` or `script-src 'self'` without
+  inventorying application origins (`PLS-NGINX-004`).** SPAs calling cross-origin
+  APIs (`api.*`) or pages loading external CDN scripts, stylesheets, or fonts
+  break immediately under `'self'`-only rules. Enumerate required origins first
+  and verify zero CSP/console errors in headless Chromium.
+
+## Filesystem permissions, users, and nginx ULIMIT
+
+- **Using `rsync -a`/`-o`/`-g`/`-p` as root or across dev UIDs breaks vhost
+  ownership (`PLS-FS-001`).** Local developer accounts or CI containers map
+  files to `dev:dev` or `root:root` / `0755`, overwriting Plesk's required
+  `<sub_user>:psaserv` `0750` on `httpdocs/` and `<sub_user>:psacln`
+  `0755`/`0644` inside, which triggers `plesk repair fs` `[ERROR]` and Apache
+  traversal failures. Always use subscription-user API upload or `rsync -rlzt
+  --no-owner --no-group --no-perms --omit-dir-times`.
+- **Docker `www-data` UIDs, `chmod 777`/`666`, or container bind-mounts inside
+  `/var/www/vhosts/` trigger security-breach warnings (`PLS-FS-002`).**
+  World-writable files (`o+w`) or files neither readable nor writable by the
+  vhost owner inside `/var/www/vhosts/<domain>/` are flagged as potential
+  compromises (`[INFO]`/`[ERROR]` in `plesk repair fs`). Isolate Docker state
+  in `/opt/<service>` or named volumes behind Plesk reverse proxy.
+- **Direct `LLM + ssh` as `root@` bypasses change review and expands blast
+  radius (`PLS-SSH-001`).** An unreviewed shell session running `plesk repair
+  web`, `chmod`, or `rsync` as `root` can impact 100+ hosted domains at once.
+  Route operations through `LLM + cotutorial` (`--contract`,
+  `OperationLease`, TellMesh approval) and hardened SSH (`PLS-SSH-002`).
+- **Hosting >=100 domains exhausts default nginx `LimitNOFILE=1024`
+  (`PLS-NGINX-005`).** When `plesk repair` warns about nginx `ULIMIT`
+  (KB 213938485), raise systemd `LimitNOFILE` and `worker_rlimit_nofile`
+  explicitly before socket/file-descriptor exhaustion hits live sites.
+
+## Automated Probes, ModSecurity, and Fail2Ban Self-Bans
+
+- **Never fan out dotfile/sensitive-path probes per hostname across 100+ domains
+  on one origin IP (`PLS-WAF-001`).** Throttling by hostname instead of resolved
+  origin IP multiplies traffic across shared Plesk servers and triggers
+  `plesk-modsecurity` + `fail2ban`, banning your workstation across ports `22`,
+  `80`, `443`, and `8443` (`Connection refused`). Resolve the shared origin IP
+  in `HostRateLimiter` (`<= 1.0 QPS`), trip an `OriginCircuitBreaker` after 2x
+  `Connection refused` or repeated HTTP `403`/`429`, and recover cleanly via
+  `fixplesk rescue triage` + `fixplesk rescue unban` in KVM.
