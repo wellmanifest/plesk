@@ -1,0 +1,100 @@
+{
+  "schema": "wellmanifest.plesk/operations/v1",
+  "version": "0.1.0",
+  "operations": [
+    {
+      "id": "plesk.server.read",
+      "title": "Read the Plesk server information",
+      "method": "rest-v2",
+      "actor": "admin-api-key",
+      "effect": "read",
+      "requiresApproval": false,
+      "target": {"host": "plesk.example.com"},
+      "inputs": ["api_key"],
+      "verification": ["http-status 200", "panel_version observed"],
+      "cleanup": []
+    },
+    {
+      "id": "plesk.domain.ensure",
+      "title": "Ensure a domain or subdomain with the expected docroot",
+      "method": "rest-v2",
+      "actor": "admin-api-key",
+      "effect": "write",
+      "requiresApproval": true,
+      "target": {"host": "docs.example.com", "domain": "example.com"},
+      "inputs": ["name", "www_root", "php_handler", "dry_run"],
+      "verification": ["domain www_root matches", "https 200"],
+      "cleanup": ["delete temporary domain", "verify domain absent"],
+      "rollback": "delete the domain created by this operation",
+      "errorCodes": ["PLS-DOMAIN-001"]
+    },
+    {
+      "id": "plesk.dns.ensure-a",
+      "title": "Ensure an A record and verify authoritative DNS",
+      "method": "rest-v2",
+      "actor": "admin-api-key",
+      "effect": "write",
+      "requiresApproval": true,
+      "target": {"host": "docs.example.com", "domain": "example.com", "record": "A"},
+      "inputs": ["domain", "host", "value"],
+      "verification": ["both authoritative nameservers return the value"],
+      "cleanup": ["delete the record", "verify both nameservers empty"],
+      "rollback": "restore the previous record value",
+      "errorCodes": ["PLS-DNS-001"]
+    },
+    {
+      "id": "plesk.tls.issue-exact-san",
+      "title": "Issue a certificate for exact SANs",
+      "method": "cli-root",
+      "actor": "root",
+      "effect": "root",
+      "requiresApproval": true,
+      "target": {"host": "docs.example.com"},
+      "inputs": ["host", "san", "challenge"],
+      "verification": ["certificate SAN matches", "issuer expected", "https 200"],
+      "cleanup": ["remove temporary certificate/domain references"],
+      "rollback": "restore the previous certificate selection",
+      "errorCodes": ["PLS-TLS-001", "PLS-TLS-002"]
+    },
+    {
+      "id": "plesk.release.activate",
+      "title": "Activate a staged release atomically",
+      "method": "subscription-exec",
+      "actor": "subscription",
+      "effect": "write",
+      "requiresApproval": true,
+      "target": {"host": "example.com", "path": "example-release/current"},
+      "inputs": ["version", "staged_sha256"],
+      "verification": ["current symlink", "checksum", "public checks"],
+      "cleanup": [],
+      "rollback": "activate the previous release",
+      "errorCodes": ["PLS-REL-001"]
+    },
+    {
+      "id": "plesk.credentials.rotate",
+      "title": "Rotate a subscription credential and store it in the vault",
+      "method": "rest-v2",
+      "actor": "admin-api-key",
+      "effect": "write",
+      "requiresApproval": true,
+      "target": {"host": "example.com"},
+      "inputs": ["login", "vault_entry"],
+      "verification": ["API update 200", "vault entry exists", "external login test"],
+      "cleanup": ["revoke the leaked credential"],
+      "rollback": "restore the previous credential from the vault",
+      "errorCodes": ["PLS-SEC-001"]
+    },
+    {
+      "id": "plesk.extensions.inventory",
+      "title": "Read the installed extension inventory",
+      "method": "rest-v2",
+      "actor": "admin-api-key",
+      "effect": "read",
+      "requiresApproval": false,
+      "target": {"host": "plesk.example.com"},
+      "inputs": [],
+      "verification": ["extension ids and versions recorded"],
+      "cleanup": []
+    }
+  ]
+}

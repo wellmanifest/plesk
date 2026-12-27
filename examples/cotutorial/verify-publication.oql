@@ -1,0 +1,21 @@
+VERSION: 6
+SCENARIO 'plesk publication verification example'
+
+TASK DNS example.com:
+  NAME 'DNS A example.com points to the documented origin'
+  PROBE shell 'dig +short example.com A'
+  EXPECT exit 0
+  EXPECT stdout_contains '203.0.113.10'
+
+TASK HTTPS example.com:
+  NAME 'HTTPS example.com returns 200 with CSP and HSTS'
+  PROBE shell 'curl -sS -D - -o /dev/null --max-time 20 https://example.com/'
+  EXPECT exit 0
+  EXPECT stdout_matches '(?s)^HTTP/2 200(?=.*content-security-policy)(?=.*strict-transport-security)'
+
+TASK TLS example.com:
+  NAME 'TLS certificate SAN, issuer and expiry'
+  PROBE shell 'python3 examples/cotutorial/plesk-tls-probe.py example.com'
+  EXPECT exit 0
+  EXPECT stdout_contains '"host": "example.com"'
+  EXPECT stdout_contains '"issuer_cn"'

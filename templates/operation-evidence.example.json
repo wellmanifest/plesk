@@ -1,0 +1,47 @@
+{
+  "schema": "wellmanifest.plesk/operation/v1",
+  "operationId": "example-tls-issue",
+  "method": "cli-root",
+  "actor": "root",
+  "effect": "root",
+  "target": {
+    "host": "docs.example.com",
+    "domain": "example.com"
+  },
+  "approval": {
+    "required": true,
+    "reference": "CHG-123",
+    "approvedBy": "operator",
+    "reason": "exact-SAN certificate issuance"
+  },
+  "before": {
+    "certificate": null,
+    "dns": {
+      "authoritative": ["203.0.113.10", "203.0.113.10"]
+    }
+  },
+  "after": {
+    "san": ["docs.example.com"],
+    "issuer": "Let's Encrypt"
+  },
+  "verification": [
+    {"kind": "dns-authoritative", "result": "pass", "observed": "both nameservers return 203.0.113.10"},
+    {"kind": "tls", "result": "pass", "observed": "SAN docs.example.com, valid expiry"},
+    {"kind": "https", "result": "pass", "observed": "HTTP 200 with CSP and HSTS"}
+  ],
+  "cleanup": {
+    "required": false,
+    "result": "not-applicable",
+    "details": "no temporary domain or record was created"
+  },
+  "rollback": {
+    "plan": "restore the previous certificate selection",
+    "rehearsed": false
+  },
+  "evidence": {
+    "receipt": "receipt-2026-12-12.json",
+    "hashes": {
+      "certificate_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

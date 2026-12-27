@@ -1,0 +1,23 @@
+{
+  "schema": "wellmanifest.logs/adopter-error-catalog/v1",
+  "namespace": "PLS",
+  "contractSha256": "72e16ac823359879e01722e1e3e7017f50524c8cdf54e8eaec9d8802bc804e36",
+  "errorsDirectory": "runbooks",
+  "diagnosticCodes": [
+    "PLS-AUTH-001",
+    "PLS-TLS-001",
+    "PLS-TLS-002",
+    "PLS-DNS-001",
+    "PLS-UI-001",
+    "PLS-REL-001",
+    "PLS-SEC-001",
+    "PLS-DOMAIN-001",
+    "PLS-DNS-002",
+    "PLS-DNS-003",
+    "PLS-TLS-003",
+    "PLS-DOMAIN-002",
+    "PLS-DNS-004",
+    "PLS-DNS-005",
+    "PLS-DNS-006"
+  ]
+}

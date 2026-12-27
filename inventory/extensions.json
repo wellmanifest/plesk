@@ -1,0 +1,81 @@
+{
+  "schema": "wellmanifest.plesk/extensions/v1",
+  "source": "Synthetic example of GET /api/v2/extensions; versions are omitted on purpose",
+  "extensions": [
+    {
+      "id": "sslit",
+      "name": "SSL It!",
+      "active": true
+    },
+    {
+      "id": "letsencrypt",
+      "name": "Let's Encrypt",
+      "active": true
+    },
+    {
+      "id": "cloudflaredns",
+      "name": "DNS Integration for Cloudflare\u00ae",
+      "active": true
+    },
+    {
+      "id": "sectigo",
+      "name": "Sectigo SSL",
+      "active": true
+    },
+    {
+      "id": "acme",
+      "name": "ACME SSL",
+      "active": true
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "active": true
+    },
+    {
+      "id": "monitoring",
+      "name": "Monitoring",
+      "active": true
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js Toolkit",
+      "active": true
+    },
+    {
+      "id": "composer",
+      "name": "PHP Composer",
+      "active": true
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "active": true
+    },
+    {
+      "id": "wp-toolkit",
+      "name": "WP Toolkit",
+      "active": true
+    },
+    {
+      "id": "firewall",
+      "name": "Firewall",
+      "active": true
+    },
+    {
+      "id": "watchdog",
+      "name": "Watchdog",
+      "active": true
+    },
+    {
+      "id": "panel-migrator",
+      "name": "Plesk Migrator",
+      "active": true
+    },
+    {
+      "id": "dnssec",
+      "name": "Plesk DNSSEC",
+      "active": true
+    }
+  ]
+}

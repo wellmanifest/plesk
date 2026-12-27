@@ -1,0 +1,85 @@
+schema: wellmanifest.plesk/project/v1
+project: example-project
+owner: github:example/example-project
+host: plesk.example.com
+subscription:
+  domain: example.com
+  system_user: example.com_subscription
+  vault:
+    api_key: example-plesk-api
+    ftp: example-ftp-account
+domains:
+  - host: example.com
+    kind: apex
+    docroot: example-release/current/portal
+    php:
+      enabled: true
+      version: "8.3"
+      handler: plesk-php83-fpm
+    mail:
+      enabled: false
+    tls:
+      method: cli-root
+      san:
+        - example.com
+      challenge: http-01
+      renew: sslit
+    dns:
+      authority: cloudflare
+      module: cloudflaredns
+      records:
+        - A
+  - host: docs.example.com
+    kind: subdomain
+    parent: example.com
+    docroot: example-release/current/docs
+    php:
+      enabled: true
+      version: "8.3"
+      handler: plesk-php83-fpm
+    mail:
+      enabled: false
+    tls:
+      method: cli-root
+      san:
+        - docs.example.com
+      challenge: http-01
+      renew: sslit
+    dns:
+      authority: cloudflare
+      module: cloudflaredns
+      records:
+        - A
+extensions:
+  required:
+    - sslit
+    - letsencrypt
+    - cloudflaredns
+  observed: []
+release:
+  mode: staged
+  root: /var/www/vhosts/example.com/example-release
+  current: releases/1.0.0
+  staging: releases/1.0.1
+  rollback: releases/1.0.0
+  checksum_manifest: .staged-sha256
+  web_group: psaserv
+monitoring:
+  timer: example-monitor.timer
+  checks:
+    - dns-authoritative
+    - https
+    - tls
+    - favicon
+    - status
+    - release-checksum
+evidence:
+  operation_envelope: schemas/plesk-operation.v1.json
+  receipt_root: .subactor/recovery/plesk/
+approvals:
+  root_actions: named-operator
+  change_window: approved-window
+runbooks:
+  tls: docs/ANALYSIS/PLESK_TLS_CERTIFICATE_LIFECYCLE.md
+  ssh: docs/INFORMATION/PLESK_SSH_LAST_RESORT.md
+  dsl: docs/INFORMATION/PLESK_OPERATIONS_DSL.md

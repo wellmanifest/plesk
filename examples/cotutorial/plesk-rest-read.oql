@@ -1,0 +1,8 @@
+VERSION: 6
+SCENARIO 'plesk rest read example'
+
+TASK Plesk REST server:
+  NAME 'Plesk REST /server answers with an admin API key from the vault'
+  PROBE shell 'lockerless exec --name example-plesk-api --origin https://plesk.example.com:8443 --field api_key --as PLESK_KEY -- python3 examples/cotutorial/plesk-rest-probe.py /server'
+  EXPECT exit 0
+  EXPECT stdout_contains '"panel_version"'

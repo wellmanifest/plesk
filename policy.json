@@ -1,0 +1,209 @@
+{
+  "schema": "wellmanifest.plesk/policy/v1",
+  "standard": "wellmanifest/plesk",
+  "version": "0.1.2",
+  "home": "wellmanifest",
+  "shape": "domain_pack",
+  "controlPlanes": {
+    "rest-v2": {
+      "base": "https://{{host}}:8443/api/v2",
+      "auth": "X-API-Key or an admin-created session token",
+      "actor": "admin | reseller | customer | subscription",
+      "use": "structured reads/writes, file and exec APIs"
+    },
+    "xml-api": {
+      "endpoint": "https://{{host}}:8443/enterprise/control/agent.php",
+      "auth": "HTTP_AUTH_LOGIN/HTTP_AUTH_PASSWD/HTTP_AUTH_TYPE",
+      "actor": "admin",
+      "use": "secret_key, site and DNS operations not exposed by REST; redact property secrets"
+    },
+    "cli": {
+      "actor": "subscription user or root administrator",
+      "use": "root-only SSL It exact-SAN issuance, secret_key lifecycle, site/DNS inspection"
+    },
+    "panel-ui": {
+      "auth": "single-use rsession token plus forgery_protection_token",
+      "actor": "admin session",
+      "use": "UI-only actions; exact-SAN flow when no root channel exists"
+    },
+    "subscription-exec": {
+      "auth": "REST exec as the subscription system user",
+      "actor": "subscription",
+      "use": "domain content, release scripts; never root utilities"
+    },
+    "extension-api": {
+      "actor": "admin session or extension UI",
+      "use": "SSL It install, Cloudflare DNS import/export; treat as version-specific"
+    }
+  },
+  "requirements": [
+    {
+      "id": "PLS-001",
+      "title": "Prefer structured API over UI, and UI over SSH",
+      "description": "Select the least manual control plane that can perform the exact operation. SSH is a recorded last resort with explicit authorization.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-002",
+      "title": "XML API reads must redact property secrets",
+      "description": "site get can expose ftp_password. Redact property values whose names contain password, passwd, secret, token, api_key, private_key or key before logging or receipts.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-003",
+      "title": "Root-only actions require a privileged actor and approval",
+      "description": "plesk ext sslit, plesk bin secret_key and other root utilities cannot run through the subscription exec API. Require a named root channel, approval and audit record.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-004",
+      "title": "Secrets live only in the vault",
+      "description": "A secret value never enters a document, command argument, DAG, catalog, ticket, log or receipt. Lease by entry/field name through the approved secret vault.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-005",
+      "title": "API keys are IP-bound, described, verified and revocable",
+      "description": "Create with explicit ips from admin credentials, verify HTTP 200 before storing, keep a description, and revoke unused keys. The REST API has no list-keys operation.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-006",
+      "title": "Session and forgery tokens are bearer secrets",
+      "description": "A rsession token or single-use login URL and a forgery_protection_token must never appear in a DAG result, receipt, ticket or transcript.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-007",
+      "title": "UI mutations require the established forgery token",
+      "description": "Read forgery_protection_token after the session is established; send it in the form field or the X-Forgery-Protection-Token header. Never reuse an expired token.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-008",
+      "title": "Exact-SAN TLS uses root CLI or a verified UI flow",
+      "description": "The direct SSL It install endpoint's validate flags were not authoritative in tested Plesk 18 / SSL It 1.x; defaults can add www, mail/webmail and a wildcard and produce an ACME malformed order. Use plesk ext sslit --certificate -issue -domain ... -secure-domain -challenge http as root or a verified UI flow with unwanted SANs deselected.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-009",
+      "title": "Verify TLS over public HTTPS",
+      "description": "Check the SAN, issuer and expiry with normal CA validation; a 200 status or a panel message is not certificate evidence.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-010",
+      "title": "Verify DNS on authoritative nameservers",
+      "description": "Query each delegated nameserver; a public resolver cache can retain or hide a record. Both authoritative nameservers must agree before a cleanup or cutover is declared complete.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-011",
+      "title": "External DNS deletion requires single-record reconciliation",
+      "description": "Do not import a whole external zone to fix one record. Reconcile a specific orphaned record through the Plesk DNS zone and the provider module, and verify both authoritative nameservers.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-012",
+      "title": "Temporary resources have verified cleanup",
+      "description": "Track domain id, docroot, DNS record and Plesk certificate state from the start. Clean up in a finally path and verify domain absence, Plesk DNS absence, both authoritative nameservers empty and docroot removal.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-013",
+      "title": "Exec and file APIs act as the subscription user",
+      "description": "Do not assume root. Use argv-based commands and fail_on_error, and place root-only actions on an explicitly privileged channel.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-014",
+      "title": "Release content is staged, checksummed and activated atomically",
+      "description": "Do not patch an active release. Build/stage a new release, verify .staged-sha256 and directory permissions, activate atomically, and keep a rollback path.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-015",
+      "title": "Mutations require dry-run, approval and a receipt",
+      "description": "Plan the exact target, record the before state, require approval for write/root effects, apply, verify the after state and retain a non-secret receipt.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-016",
+      "title": "SSH is a recorded last resort",
+      "description": "SSH requires explicit authorization, a named operator, a reason no API/UI path exists, and an audit record. Prefer the Plesk control planes.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-017",
+      "title": "Leaked credentials are revoked and rotated",
+      "description": "Deleting a log is not remediation. Revoke the credential, rotate it, store the replacement in the vault, and audit the exposure window.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-018",
+      "title": "Respect certificate authority rate limits",
+      "description": "Use a controlled test or staging CA when available. Do not repeat production issuance experiments.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-019",
+      "title": "Do not weaken shared zone settings for one certificate",
+      "description": "Do not disable a shared wildcard/DNS challenge configuration or reimport a shared zone to force a single-domain certificate.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-020",
+      "title": "Record verification and rollback evidence",
+      "description": "A receipt proves integrity and procedure, not approval or production readiness. Keep approvals, observed checks and rollback evidence distinct.",
+      "severity": "medium"
+    },
+    {
+      "id": "PLS-021",
+      "title": "External DNS is changed through Plesk DNS, not the provider",
+      "description": "When the Plesk Cloudflare module is the configured integration, change the Plesk DNS zone and let the module sync it. A direct provider API/UI change requires a recorded exception, owner approval and authoritative verification. Never edit the module SQLite database.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-DNS-002",
+      "title": "Module export success is not external DNS evidence",
+      "description": "isSyncEnabled, isImported, lastOperationName=export and lastOperationStatus=success do not prove the public provider changed. Query both authoritative nameservers and compare the complete answer set; a successful export can add the intended value while leaving a stale duplicate. If the Plesk DNS value and the authoritative answer differ, or conflicting addresses are returned, stop and record a module divergence; use the module UI/sync or an approved exception, never assume propagation.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-DNS-003",
+      "title": "Registrar is not automatically the DNS authority",
+      "description": "Check the delegated nameservers before editing a registrar DNS panel. If the zone is delegated to another provider, registrar-hosted records are not authoritative; change the Plesk DNS zone and the configured module, not the registrar records.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-TLS-003",
+      "title": "HTTP-01 requires the public A to reach the same origin",
+      "description": "Before an HTTP-01 order, verify that every SAN resolves to the Plesk origin and that the challenge path is served there. If DNS still points to another server, cut over first or use DNS-01 through the approved integration; submitting HTTP-01 to the old server cannot succeed.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-DOMAIN-002",
+      "title": "A new subscription's defaults are explicit",
+      "description": "Verify the system user shell, mail service, PHP handler/version and document root before relying on exec or a release script. A /bin/false shell blocks the REST exec endpoint; use the fs API with an explicit mkdir/upload/chmod sequence and a direct release docroot, or enable a login shell through an approved change.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-DNS-004",
+      "title": "Same-value add/export does not adopt a pre-existing external record",
+      "description": "When an external record predates the module mapping, adding the same host/type/value to Plesk and exporting creates a new mapped record, not an adoption of the old one. Deleting the Plesk record removes only the new mapping; the original external record remains. Detect this by comparing the module CFIdentifier before and after; stop looping add/delete and escalate for an approved provider-side deletion or a controlled import.",
+      "severity": "high"
+    },
+    {
+      "id": "PLS-DNS-005",
+      "title": "DNSSEC leaves the registry before the delegation moves",
+      "description": "Before changing the name servers of a domain, query DS at the parent registry. If DS exists and the new provider does not serve the zone with the same keys, disable DNSSEC at the registrar, wait until every parent server returns no DS, and then wait at least the DS TTL (24 hours when it is unknown). Only then change the name servers. A panel message that DNSSEC is off is not evidence of the registry state.",
+      "severity": "critical"
+    },
+    {
+      "id": "PLS-DNS-006",
+      "title": "An authoritative answer carries the aa flag",
+      "description": "Accept a name server answer as zone state only when its header has the aa flag. Query over TCP or from a second network, because a router or resolver on the path can intercept UDP port 53 and return a cached answer that looks like the queried server. Do not report a provider fault from one network.",
+      "severity": "high"
+    }
+  ]
+}

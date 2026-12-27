@@ -1,0 +1,188 @@
+{
+  "$schema": "https://raw.githubusercontent.com/wellmanifest/dsl/b7d0595c95e5abbb48ebfdbdae0bc6d43c6f82f4/schemas/dsl-manifest.schema.json",
+  "schema": "wellmanifest.dsl/manifest/v1",
+  "id": "wellmanifest.plesk",
+  "name": "Wellmanifest Plesk Operations DSL",
+  "version": "0.1.2",
+  "status": "experimental",
+  "purpose": "Versioned Plesk operation vocabulary: method, actor, effect, target, verification, cleanup and error codes for safe domain, DNS, TLS, release and credential operations.",
+  "domain": "hosting-operations",
+  "owners": [
+    {
+      "kind": "repository",
+      "id": "github:wellmanifest/plesk",
+      "responsibilities": [
+        "semantics",
+        "validation",
+        "compatibility",
+        "security"
+      ]
+    }
+  ],
+  "source": {
+    "repository": "https://github.com/wellmanifest/plesk",
+    "path": "dsl/plesk-operations.schema.json",
+    "declaredVersion": "0.1.0",
+    "canonical": "json-ast",
+    "mediaType": "application/schema+json",
+    "selectors": []
+  },
+  "ownedPaths": [
+    "dsl-manifest.json",
+    "dsl/plesk-operations.schema.json",
+    "dsl/plesk-operations.example.json",
+    "schemas/plesk-operation.v1.json",
+    "docs/INFORMATION/PLESK_OPERATIONS_DSL.md",
+    "docs/OPERATIONS.md"
+  ],
+  "artifacts": [
+    {
+      "path": "dsl/plesk-operations.schema.json",
+      "role": "normative-source",
+      "digest": "sha256:b5e36327c6cd8d7a537c44010a8c61307cb7e88d32d22ee3a7cd5992088af016"
+    },
+    {
+      "path": "dsl/plesk-operations.example.json",
+      "role": "example",
+      "digest": "sha256:5cebc869a6c93dc618adfc5e411ddfd5a826c2952000df6061035bbc0e570f61"
+    },
+    {
+      "path": "schemas/plesk-operation.v1.json",
+      "role": "schema",
+      "digest": "sha256:8bf2b853d1148490b2cbafe2da2a1378504b268482e06c4fbc3029647442b025"
+    },
+    {
+      "path": "docs/INFORMATION/PLESK_OPERATIONS_DSL.md",
+      "role": "documentation",
+      "digest": "sha256:d18cc1e6b92cfe13e3cc04da83309eae167e437db6b8f43b1e9f7d62c7975b91"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "role": "documentation",
+      "digest": "sha256:448c71942ca0b5e47fb9b38bb10260dc86501ddc02d891265133d77e337127d5"
+    }
+  ],
+  "namespaces": [
+    {
+      "prefix": "wellmanifest",
+      "uri": "https://wellmanifest.dev/"
+    }
+  ],
+  "projections": [],
+  "lifecycle": {
+    "compatibility": "semver",
+    "stability": "experimental",
+    "breaking": "major",
+    "additive": "minor",
+    "fix": "patch"
+  },
+  "semantics": {
+    "effectModel": "controlled-effects",
+    "unknownPolicy": "reject",
+    "authoritySchema": "wellmanifest.plesk-operation/v1"
+  },
+  "llm": {
+    "mode": "none",
+    "requestSchemas": [],
+    "responseSchemas": [],
+    "naturalLanguage": "forbidden",
+    "sourceSchema": null,
+    "decisionProtocol": "none",
+    "modelAuthority": "none",
+    "strict": true
+  },
+  "documentation": {
+    "vocabularyKind": "commands",
+    "commandRoot": "docs",
+    "errorRoot": "docs/ERROR",
+    "criticalRoot": "docs/CRITICAL",
+    "commands": [
+      "OPERATIONS"
+    ],
+    "errorCodes": [],
+    "criticalCodes": []
+  },
+  "findingPolicy": {
+    "schema": "wellmanifest.dsl/findings/v1",
+    "requiredProducers": [
+      "wellmanifest.plesk-operation-schema"
+    ],
+    "securityProducers": [
+      "wellmanifest.plesk-operation-schema"
+    ],
+    "blockingSeverities": [
+      "critical",
+      "error"
+    ],
+    "requireEvaluable": true,
+    "blockUnresolvedSecurity": true
+  },
+  "publicationPolicy": {
+    "declaredTier": "controlled",
+    "deterministic": true,
+    "independentReview": true,
+    "externalAuthority": true,
+    "runtimeIsolation": true
+  },
+  "conformance": {
+    "levels": [
+      "manifest"
+    ],
+    "commands": [
+      "python3 ../dsl/src/dsl_check.py validate dsl-manifest.json"
+    ],
+    "validExamples": [
+      "dsl/plesk-operations.example.json"
+    ],
+    "invalidExamples": []
+  },
+  "mappings": [
+    {
+      "standard": "wellmanifest/dsl",
+      "version": "0.1.0-dev",
+      "relation": "implements",
+      "uri": "https://github.com/wellmanifest/dsl/tree/b7d0595c95e5abbb48ebfdbdae0bc6d43c6f82f4"
+    },
+    {
+      "standard": "wellmanifest/deployment",
+      "version": "0.1.0-dev",
+      "relation": "maps-to",
+      "uri": "https://github.com/wellmanifest/deployment"
+    },
+    {
+      "standard": "wellmanifest/uriprocess",
+      "version": "0.1.0",
+      "relation": "compatible-with",
+      "uri": "https://github.com/wellmanifest/uriprocess"
+    },
+    {
+      "standard": "cotutorial/cotutorial",
+      "version": "0.11.0",
+      "relation": "compatible-with",
+      "uri": "https://github.com/cotutorial/cotutorial"
+    },
+    {
+      "standard": "uri-pot/uritask",
+      "version": "0.8.8",
+      "relation": "compatible-with",
+      "uri": "https://github.com/uri-pot/uritask"
+    }
+  ],
+  "standardsLock": {
+    "schema": "wellmanifest.standards-lock/v1",
+    "entries": [
+      {
+        "standard": "wellmanifest.dsl",
+        "version": "0.1.0-dev",
+        "repository": "https://github.com/wellmanifest/dsl",
+        "revision": "b7d0595c95e5abbb48ebfdbdae0bc6d43c6f82f4",
+        "contracts": [
+          {
+            "ref": "https://wellmanifest.dev/schemas/dsl-manifest/v1",
+            "digest": "sha256:34d356b76bbd483372df84bb986e15bb84e9c1f8b11b7dc9e3a6c7276c85ed13"
+          }
+        ]
+      }
+    ]
+  }
+}
