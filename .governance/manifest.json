@@ -53,7 +53,10 @@
           "lib/**",
           "packages/**",
           "test/**",
-          "tests/**"
+          "tests/**",
+          "examples/**",
+          "templates/**",
+          "tools/**"
         ]
       },
       "governance": {
@@ -125,7 +128,12 @@
           "events/**",
           "error/**",
           "models/**",
-          "proto/**"
+          "proto/**",
+          "dsl-manifest.json",
+          "dsl/**",
+          "schemas/**",
+          "policy.json",
+          "inventory/**"
         ]
       },
       "interfaces": {
