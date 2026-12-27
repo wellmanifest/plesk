@@ -4,7 +4,7 @@ Normative standard for performing operational tasks on Plesk Obsidian hosts.
 It defines which Plesk control plane to use, what each method proves, where the
 privilege boundary is, and which evidence must accompany a change.
 
-- Version: `0.1.2`
+- Version: `0.1.3`
 - Home: `wellmanifest`
 - Shape: `domain_pack`
 - Status: normative draft

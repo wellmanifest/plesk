@@ -45,7 +45,9 @@ Common endpoints:
 
 `/exec` runs as the subscription system user with the domain document root as
 the default working directory. It cannot perform root-only actions such as
-`plesk ext sslit` or `plesk bin secret_key`.
+`plesk ext sslit` or `plesk bin secret_key`. Note also that Plesk REST API v2
+does not expose an authoritative write endpoint for editing Additional nginx
+directives (`vhost_nginx.conf`) on an existing domain (`PLS-NGINX-002`).
 
 ## 2. Plesk XML API (RPC)
 
@@ -72,7 +74,9 @@ Useful operations:
   is not a generic shell and does not replace the extension's documented API.
 
 Prefer REST when the same operation is available. Use XML for the operations
-that only exist there, with strict property redaction.
+that only exist there, with strict property redaction. Like REST v2, the XML API
+does not provide an authoritative write operation for existing-domain
+`vhost_nginx.conf` Additional nginx directives (`PLS-NGINX-002`).
 
 ## 3. Plesk CLI
 
@@ -96,11 +100,22 @@ plesk ext sslit --certificate -issue -domain {{host}} -secure-domain -challenge 
 # Root: inspect site/DNS settings
 plesk bin site --info {{host}}
 plesk bin dns --info {{domain}}
+
+# Root: reconfigure a domain's web server configs fail-closed and validate syntax (`PLS-NGINX-001`..`003`)
+/opt/psa/admin/bin/httpdmng --reconfigure-domain {{host}}
+/opt/psa/admin/bin/nginx-config -t
+plesk repair web -domains-only -y
+plesk db -Ne "SELECT COUNT(*) FROM Configurations WHERE status='error'"
+apache2ctl -t && systemctl reload apache2
+nginx -t && systemctl reload nginx
 ```
 
 The exact-SAN SSL It CLI is the reliable path when the panel's install form adds
 unwanted `www`, mail/webmail or wildcard SANs. The command is root-only; do not
-promise it from a subscription-user exec endpoint.
+promise it from a subscription-user exec endpoint. Use `httpdmng` /
+`plesk repair web` fail-closed (never `|| true`), verify `psa.Configurations`
+has `0` error rows, and explicitly reload both `apache2` and `nginx` to eliminate
+`AH00670` reload races.
 
 ## 4. Plesk panel UI and session tokens
 

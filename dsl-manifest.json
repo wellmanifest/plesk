@@ -3,7 +3,7 @@
   "schema": "wellmanifest.dsl/manifest/v1",
   "id": "wellmanifest.plesk",
   "name": "Wellmanifest Plesk Operations DSL",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "status": "experimental",
   "purpose": "Versioned Plesk operation vocabulary: method, actor, effect, target, verification, cleanup and error codes for safe domain, DNS, TLS, release and credential operations.",
   "domain": "hosting-operations",
@@ -54,7 +54,7 @@
     {
       "path": "docs/INFORMATION/PLESK_OPERATIONS_DSL.md",
       "role": "documentation",
-      "digest": "sha256:d18cc1e6b92cfe13e3cc04da83309eae167e437db6b8f43b1e9f7d62c7975b91"
+      "digest": "sha256:6d0f4d2bbf5ad1d27e2b908cc17fa1a2d411fbe3511b7620fdd91cc59e63def9"
     },
     {
       "path": "docs/OPERATIONS.md",

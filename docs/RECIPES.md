@@ -315,3 +315,34 @@ delegation is verified.
 
 Evidence: the module's assigned name servers, answers with the `aa` flag, the time
 at which `DS` left the registry, the delegation and the certificate SANs.
+
+## R13. Update Additional nginx directives / CSP safely and verify reconfiguration
+
+Actor: panel UI admin or authorized root SSH operator (`PLS-016`, `PLS-NGINX-001`..`004`). Effect: write.
+
+1. Ensure the domain's `vhost_nginx.conf` path (`/var/www/vhosts/system/{{host}}/conf/vhost_nginx.conf`) has a timestamped backup before mutation.
+2. When `nginxProxyMode=true`, never declare `location /` inside `vhost_nginx.conf` (Plesk already emits `location /` in generated `nginx.conf`); use `location ~ ^/` or a narrower prefix instead (`PLS-NGINX-001`).
+3. When setting `Content-Security-Policy`, build the policy from the application's real SPA API (`connect-src`) and CDN/font (`script-src`, `style-src`, `font-src`) origins (`PLS-NGINX-004`), and replace `add_header Content-Security-Policy` idempotently by line (never regex `[^;]*;`) so only one header is emitted.
+4. Reconfigure and validate fail-closed (never `>/dev/null 2>&1 || true`, `PLS-NGINX-003`):
+   - `/opt/psa/admin/bin/httpdmng --reconfigure-domain {{host}}`
+   - `/opt/psa/admin/bin/nginx-config -t`
+   - `apache2ctl -t && systemctl reload apache2`
+   - `nginx -t && systemctl reload nginx`
+   - `plesk db -Ne "SELECT COUNT(*) FROM Configurations WHERE status='error'"` (must equal `0`).
+5. Verify externally:
+   - `curl -sIL https://{{host}}/` (following redirects) shows HTTP 200 and exactly one `content-security-policy` header.
+   - A headless Chromium check against `https://{{host}}/` observes zero CSP violations, zero failed requests, and zero console/page errors.
+
+PVS: `nginx-config -t` and `apache2ctl -t` exit 0, `psa.Configurations` error count is `0`, `curl -sIL` returns a single expected CSP header, and headless browser navigation reports zero CSP/console errors.
+
+## R14. Audit and remediate vhost permissions and nginx ULIMIT via Cotutorial
+
+Actor: `LLM + cotutorial` orchestrator with `OperationLease` + TellMesh/human approval (`PLS-FS-001`..`003`, `PLS-NGINX-005`, `PLS-SSH-001`..`002`). Effect: write/root.
+
+1. **Probe (read-only):** Run `plesk repair fs -n -verbose {{domain}}` (never `-y` before review) and inspect `systemctl show nginx -p LimitNOFILE` plus `worker_rlimit_nofile` via `lockerless ssh connect {{ssh_entry}} -- ...`.
+2. **Inspect anomalies:** Check unexpected world-writable (`-perm -0002`), owner-unreadable, or foreign-UID (`root`/`www-data`/container UID) files inside `/var/www/vhosts/{{domain}}/`. Never mask with `chmod 777` or `chown root`.
+3. **Human/TellMesh gate:** Review flagged paths (`[ERROR]`/`[INFO]`) and nginx `LimitNOFILE` target; obtain an independent `tmrcpt1.` / `dec_<16hex>` grant bound to exact domain/command scope.
+4. **Apply fail-closed:** Repair only the approved domain (`plesk repair fs -y {{domain}}`), write `/etc/systemd/system/nginx.service.d/limit_nofile.conf` (`LimitNOFILE=8192`) + `worker_rlimit_nofile 8192;`, run `systemctl daemon-reload && nginx -t && systemctl reload nginx`.
+5. **Verify & receipt:** Re-run `plesk repair fs -n {{domain}}`, `nginx -t`, `systemctl show nginx -p LimitNOFILE`, and `curl -sIL https://{{domain}}/`; emit UriBus actor timeline (`awaiting_human -> approved -> deployed -> verified`).
+
+PVS: `plesk repair fs -n {{domain}}` reports `[OK]`, `LimitNOFILE=8192`, `nginx -t` exits 0, and public HTTPS returns expected content.

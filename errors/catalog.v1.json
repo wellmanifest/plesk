@@ -18,6 +18,7 @@
     "PLS-DOMAIN-002",
     "PLS-DNS-004",
     "PLS-DNS-005",
-    "PLS-DNS-006"
+    "PLS-DNS-006",
+    "PLS-WAF-001"
   ]
 }
