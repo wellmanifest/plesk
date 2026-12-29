@@ -1,0 +1,27 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-plesk",
+  "repository": "https://github.com/wellmanifest/plesk",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "plesk_check_projects",
+      "name": "plesk_check_projects",
+      "uri": "proc://wellmanifest-plesk/projects/check/v1",
+      "desc": "Validate Plesk project manifests and required extensions read-only without API keys or secrets.",
+      "effects": ["read"],
+      "runtimeRef": "tools/check_projects.py:main",
+      "tags": ["plesk", "projects", "validate", "read"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "integer"
+      }
+    }
+  ]
+}
