@@ -346,3 +346,57 @@ Actor: `LLM + cotutorial` orchestrator with `OperationLease` + TellMesh/human ap
 5. **Verify & receipt:** Re-run `plesk repair fs -n {{domain}}`, `nginx -t`, `systemctl show nginx -p LimitNOFILE`, and `curl -sIL https://{{domain}}/`; emit UriBus actor timeline (`awaiting_human -> approved -> deployed -> verified`).
 
 PVS: `plesk repair fs -n {{domain}}` reports `[OK]`, `LimitNOFILE=8192`, `nginx -t` exits 0, and public HTTPS returns expected content.
+
+## R15. List domains and switch nameservers at `aftermarket.pl` or `premium.pl`
+
+Actor: Lockerless-leased registrar session in a Twinerd/Playwright browser (or
+`aftermarket.pl` JSON API when key/secret exist). Effect: read for inventory,
+write for NS delegation. Approval: domain owner authorization.
+
+1. **Inventory (read-only):**
+   - `aftermarket.pl`: log in via `form[action="/User/Login/"]` on
+     `https://www.aftermarket.pl/` (or call `https://json.aftermarket.pl/domain/list`
+     with API key/secret from Lockerless), then open `/Domain/List/` and capture
+     all domains including Polish IDNs and their current NS values.
+   - `premium.pl`: log in via `https://premium.pl/account/login.html`
+     (`#premiumpllogin`, `#premiumplpasswd`), then open
+     `/domain/list.html?blocked=0&hidden=0&viewtype=dns`.
+   - Cross-check candidates against `GET /api/v2/domains` and the Plesk
+     `cloudflaredns` module API (`/modules/cloudflaredns/index.php/api/domain`)
+     so existing domains and active sibling projects are never clobbered.
+2. **DNSSEC and target-zone preflight (`PLS-DNS-005`, `PLS-DNS-006`):**
+   - Query `DS` on at least two parent `.pl` servers (`a-dns.pl`, `f-dns.pl`)
+     over TCP (`dig +tcp +norec DS {{domain}} @a-dns.pl`). Newly registered
+     `aftermarket.pl` domains commonly enable DNSSEC by default (`DS` count 2,
+     TTL `86400`). If `DS` is present and the target zone does not serve
+     matching keys, disable DNSSEC first and wait until `DS` disappears plus at
+     least one full `DS` TTL before continuing.
+   - Verify the complete target zone (`A`, `www` `CNAME`, `MX`, `mail`, `TXT`
+     SPF, DKIM, `_dmarc`, subdomains) directly on both target nameservers with
+     the `aa` flag over TCP.
+3. **Obstruction-safe NS submission (no automatic replay):**
+   - `aftermarket.pl`: open `/Domain/NS/?domain={{domain}}`. Confirm the exact
+     `domain` value, that exactly one domain checkbox is checked, and that
+     current `ns1`/`ns2` match the recorded before-state. Dismiss `#mjp_cookie`
+     via `"Tylko niezbędne"` and check `elementFromPoint` on
+     `button[type="submit"]` so the banner cannot intercept the click. Write an
+     exclusive attempt marker file, click submit once, and expect `302` to
+     `/Domain/NS2/?md5=...` (`"Operacja w toku"`).
+   - `premium.pl`: for self-hosted `ns1`/`ns2.{{domain}}`, ensure glue records
+     first via `/host/list.html` and `/host/add.html?name=ns1.{{domain}}`, then
+     change NS at `/domain/changens.html?name={{domain}}&type=domain`.
+   - Never automatically replay a timed-out POST; perform a fresh GET readback
+     instead.
+4. **Verify delegation and hold HTTP-01 (`PLS-TLS-003`):**
+   - Re-open the registrar NS page to confirm the new NS pair is saved.
+   - Poll `a-dns.pl` and `f-dns.pl` (`dig +tcp +norec NS {{domain}} @a-dns.pl`)
+     plus validating resolvers (`1.1.1.1`, `8.8.8.8`) until delegation updates.
+   - Issue HTTP-01 Let's Encrypt certificates for new subdomains only after
+     public DNS resolves every SAN to the Plesk origin IP.
+
+Rollback: restore the recorded previous `ns1`/`ns2` pair at the registrar before
+deleting the old DNS zone.
+
+Evidence: saved before/after NS readbacks, attempt marker timestamp (never
+credentials or cookies), parent `DS`/`NS` queries, and `aa`-flagged answers from
+both target nameservers.

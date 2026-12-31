@@ -34,7 +34,7 @@ Common endpoints:
 | Create a subdomain | `POST /domains` with `parent_domain`, `hosting_type: virtual`, `hosting_settings.www_root` |
 | Update docroot | `PUT /domains/{{id}}` with `hosting_type: virtual`, `hosting_settings.www_root` |
 | Delete a domain | `DELETE /domains/{{id}}` |
-| Mail service | `GET /domains/{{id}}/mail`, `PUT /domains/{{id}}/mail/disable` |
+| Mail service | `GET /domains/{{id}}/mail`, `PUT /domains/{{id}}/mail/disable` (note: on Plesk Obsidian 18.0.83, `GET /domains/{{subdomain_id}}/mail` can return HTTP 500 on subdomains while the parent domain returns 200) |
 | PHP settings | `GET /domains/{{id}}/php` |
 | DNS records | `GET /dns/records?domain={{domain}}`, `POST /dns/records?domain={{domain}}`, `PUT/DELETE /dns/records/{{record_id}}` |
 | File metadata | `GET /domains/{{id}}/fs?path=...` |
@@ -275,5 +275,29 @@ DAG for repeatable procedures. A conforming run records:
 - the observed after state and verification;
 - the cleanup/rollback result.
 
-The run receipt is evidence of procedure and integrity, not an independent
+The run receipt is evidence of procedure and integrity, never an independent
 approval or a certificate of production readiness.
+
+## 9. Polish registrar control planes (`aftermarket.pl` and `premium.pl`)
+
+Delegation changes (`NS`, glue hosts, `DNSSEC` / `DS` removal) happen at the
+registrar while zone records stay in Plesk (and any connected DNS module such as
+`cloudflaredns`).
+
+| Registrar | Structured API | Web panel login | Domain list / NS / DNSSEC URLs |
+| --- | --- | --- | --- |
+| `aftermarket.pl` | Official JSON API (`https://json.aftermarket.pl/domain/list`, `/domain/list/count`, `/domain/dns/list`, `/domain/dnssec/list`) with HTTP Basic Auth (`public_key:secret_key`) when provisioned in `Account > List of API keys` | `form[action="/User/Login/"]` on `https://www.aftermarket.pl/` (`_csrf`, `login`, `password`); `/login/` may return HTTP 403 while the homepage still renders the login form | List: `/Domain/List/` (single page, includes Polish IDNs); NS: `/Domain/NS/?domain={{domain}}` (POST redirects `302` to `/Domain/NS2/?md5=...`); Records: `/Domain/DNS/List/?domain={{domain}}`; Glue: `/Domain/Host/List/?domain={{domain}}`; DNSSEC: `/Domain/DNSSEC/List/?domain={{domain}}`, `/Domain/DNSSEC/Enable/?domain={{domain}}` |
+| `premium.pl` | No public JSON REST list endpoint observed at `https://api.premium.pl/` (returns HTML web UI); do not assume REST endpoints exist there | `https://premium.pl/account/login.html` (`#premiumpllogin`, `#premiumplpasswd`), supported by `cotutorial`'s `curllm_bridge.py` (`premium_access`) | List (DNS view): `/domain/list.html?blocked=0&hidden=0&viewtype=dns`; Glue: `/host/list.html`, `/host/add.html?name=ns1.{{domain}}` (POST `/host/add/add.html`); NS: `/domain/changens.html?name={{domain}}&type=domain` (POST `/domain/changens/change.html`) |
+
+Credential delivery:
+
+- Lease username and password in memory only via `lockerless exec --name {{entry}} --origin {{origin}} --fields username,password --prefix REG_ -- ...`; clear input values immediately after `requestSubmit()` and never log form data or cookies.
+- When `cotutorial`'s active release venv lacks `curllm_core` or Playwright's downloaded Chromium binary is missing, check alternate installed venvs or attach Playwright to a local Twinerd Chrome CDP endpoint (`connect_over_cdp("http://127.0.0.1:{{cdp_port}}")`) / system Chrome binary (`executable_path="/opt/google/chrome/chrome"`).
+- Always run the obstruction check before clicking submit buttons (for example, `aftermarket.pl` renders `#mjp_cookie`, which intercepts clicks until dismissed via `"Tylko niezbędne"`).
+
+Subdomain auto-sync note (observed on Plesk Obsidian 18.0.83 with
+`cloudflaredns`): creating a subdomain via `POST /api/v2/domains` with
+`parent_domain.id` creates the `A {{sub}}.{{parent}}.` record and can sync it
+automatically when the parent domain has `isSyncEnabled=true`. Always verify
+both authoritative nameservers with the `aa` flag over TCP (`PLS-DNS-002`,
+`PLS-DNS-006`).

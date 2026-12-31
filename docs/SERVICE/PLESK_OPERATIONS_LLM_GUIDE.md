@@ -9,7 +9,7 @@
   "owner": "wellmanifest/plesk",
   "scope": "repository",
   "created": "2026-12-12",
-  "updated": "2026-12-12",
+  "updated": "2026-12-31",
   "review_after": "2027-06-12",
   "source_revision": "0.1.3",
   "affected_repositories": ["wellmanifest/plesk"],
@@ -72,6 +72,11 @@ The method matrix in [`../README.md`](../README.md), the procedures in
 - **Delegation change to the Cloudflare module** → recipe R12: export, check the
   assigned name servers, remove `DS` and wait out its TTL, then change the name
   servers (PLS-DNS-005).
+- **Polish registrar inventory or NS cutover (`aftermarket.pl`, `premium.pl`)** →
+  recipe R15: fetch both domain lists with `lockerless exec` + Playwright/CDP
+  (or `aftermarket.pl` JSON API), check `DS` at `a-dns.pl`/`f-dns.pl`, clear
+  cookie-banner obstructions (`#mjp_cookie`), submit once with no replay, and
+  read back before waiting on `.pl` propagation.
 - **Wildcard certificate** → DNS-01 through an authorized DNS integration.
 - **Release** → stage, checksum, activate atomically, keep rollback.
 - **Credential** → vault-only; rotate on exposure.

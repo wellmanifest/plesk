@@ -245,3 +245,38 @@ the safe alternative.
   in `HostRateLimiter` (`<= 1.0 QPS`), trip an `OriginCircuitBreaker` after 2x
   `Connection refused` or repeated HTTP `403`/`429`, and recover cleanly via
   `fixplesk rescue triage` + `fixplesk rescue unban` in KVM.
+
+## Polish registrars (`aftermarket.pl`, `premium.pl`) and browser automation
+
+- **Newly registered `aftermarket.pl` domains can enable DNSSEC by default.**
+  Observed 2026-12: freshly registered domains carried two `DS` records with TTL
+  `86400` at `a-dns.pl`. Changing NS before disabling DNSSEC and waiting out
+  the `DS` TTL breaks validating resolvers (`PLS-DNS-005`). Always query `DS` at
+  `a-dns.pl` and `f-dns.pl` before choosing or delegating a domain.
+- **The `#mjp_cookie` banner on `aftermarket.pl` intercepts form clicks.**
+  Even after `scrollIntoView({block: "center"})`, `#mjp_cookie` can cover
+  `button[type="submit"]` on `/Domain/NS/?domain=...` while its root wrapper
+  reports non-visible to naive checks. Dismiss it via its `"Tylko niezbędne"`
+  button and confirm `elementFromPoint` hits the submit button before creating
+  the attempt marker or clicking.
+- **`aftermarket.pl` login path quirks.** `GET /login/` can return HTTP `403`
+  (`ERR_HTTP_RESPONSE_CODE_FAILURE`), and the homepage itself can return HTTP
+  `403` while still rendering HTML containing `form[action="/User/Login/"]`.
+  The first `"Logowanie"` link in the DOM may be a hidden mobile button; prefer
+  submitting the visible modal/login form cleanly with `_csrf` preserved.
+- **Do not assume `https://api.premium.pl/` is a JSON REST API.** Observed
+  2026-12: it returned the standard HTML web application, and
+  `/account/api.html` returned an empty page title. Use the documented
+  Playwright/Lockerless panel flow (see `R15` and `cotutorial`
+  `curllm_bridge.py`).
+- **`GET /api/v2/domains/{subdomain_id}/mail` can return HTTP 500 on Plesk
+  Obsidian 18.0.83.** Observed on a newly created virtual subdomain while the
+  parent domain's `/mail` endpoint returned HTTP `200`. Treat this as a
+  subdomain API limitation rather than a broken site.
+- **Release venvs may omit `curllm_core` or Playwright browser downloads.**
+  When `cotutorial` switches to a release venv lacking `curllm_core` or when
+  `chromium_headless_shell` is not installed under `~/.cache/ms-playwright`, do
+  not fall back to plain-text passwords in CLI arguments. Reuse an installed
+  Playwright venv with system Chrome (`executable_path="/opt/google/chrome/chrome"`)
+  or an existing loopback Twinerd Chrome CDP port, keeping credentials inside
+  `lockerless exec` memory.
